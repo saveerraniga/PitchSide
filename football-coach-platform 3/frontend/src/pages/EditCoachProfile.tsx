@@ -1,0 +1,381 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Plus, Trash2 } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { useAppData } from "../context/AppDataContext";
+import { Button, Card, TogglePill } from "../components/ui/Primitives";
+import {
+  LOCATIONS,
+  LANGUAGES,
+  COACHING_LICENSES,
+  AGE_GROUPS,
+  POSITIONS,
+  ATTRIBUTES,
+  type Location,
+  type AgeGroup,
+  type Position,
+  type Attribute,
+  type CareerEntry,
+} from "../types";
+
+function emptyEntry(): CareerEntry {
+  return { id: `tmp-${Math.random().toString(36).slice(2)}`, club: "", roleOrLevel: "", startYear: new Date().getFullYear(), endYear: null };
+}
+
+export default function EditCoachProfile() {
+  const { currentUser } = useAuth();
+  const { getCoachByUserId, upsertCoachProfile } = useAppData();
+  const navigate = useNavigate();
+
+  const existing = currentUser ? getCoachByUserId(currentUser.id) : undefined;
+
+  const [name, setName] = useState(existing?.name ?? currentUser?.name ?? "");
+  const [age, setAge] = useState(existing?.age ?? 30);
+  const [location, setLocation] = useState<Location>(existing?.location ?? "Auckland");
+  const [bio, setBio] = useState(existing?.bio ?? "");
+  const [photoUrl, setPhotoUrl] = useState(
+    existing?.photoUrl ?? "https://images.unsplash.com/photo-1517649763962-0c623066013b?w=400&h=400&fit=crop"
+  );
+  const [languages, setLanguages] = useState<string[]>(existing?.languages ?? ["English"]);
+  const [license, setLicense] = useState(existing?.coachingLicense ?? COACHING_LICENSES[0]);
+  const [yearsPlaying, setYearsPlaying] = useState(existing?.yearsPlayingExperience ?? 5);
+  const [yearsCoaching, setYearsCoaching] = useState(existing?.yearsCoachingExperience ?? 1);
+  const [ageGroups, setAgeGroups] = useState<AgeGroup[]>(existing?.ageGroupsCoached ?? []);
+  const [positions, setPositions] = useState<Position[]>(existing?.positions ?? []);
+  const [attributes, setAttributes] = useState<Attribute[]>(existing?.attributes ?? []);
+  const [playingHistory, setPlayingHistory] = useState<CareerEntry[]>(
+    existing?.playingCareerHistory ?? [emptyEntry()]
+  );
+  const [coachingHistory, setCoachingHistory] = useState<CareerEntry[]>(
+    existing?.coachingCareerHistory ?? [emptyEntry()]
+  );
+
+  if (!currentUser) {
+    navigate("/login");
+    return null;
+  }
+
+  if (currentUser.role !== "coach") {
+    navigate("/dashboard");
+    return null;
+  }
+
+  const toggle = <T,>(list: T[], value: T, setter: (v: T[]) => void) =>
+    setter(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
+
+  const updateEntry = (
+    list: CareerEntry[],
+    setter: (v: CareerEntry[]) => void,
+    id: string,
+    patch: Partial<CareerEntry>
+  ) => setter(list.map((e) => (e.id === id ? { ...e, ...patch } : e)));
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const saved = await upsertCoachProfile({
+        name,
+        age,
+        photoUrl,
+        bio,
+        location,
+        languages,
+        coachingLicense: license,
+        yearsPlayingExperience: yearsPlaying,
+        yearsCoachingExperience: yearsCoaching,
+        ageGroupsCoached: ageGroups,
+        positions,
+        attributes,
+        playingCareerHistory: playingHistory.filter((h) => h.club.trim()),
+        coachingCareerHistory: coachingHistory.filter((h) => h.club.trim()),
+      });
+      navigate(`/coaches/${saved.id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save your profile.");
+      setSubmitting(false);
+    }
+  };
+
+  const CareerHistoryEditor = ({
+    title,
+    list,
+    setter,
+  }: {
+    title: string;
+    list: CareerEntry[];
+    setter: (v: CareerEntry[]) => void;
+  }) => (
+    <div>
+      <div className="mb-2 flex items-center justify-between">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{title}</p>
+        <button
+          type="button"
+          onClick={() => setter([...list, emptyEntry()])}
+          className="flex items-center gap-1 text-xs font-semibold text-sky-600 hover:text-sky-700"
+        >
+          <Plus size={13} /> Add
+        </button>
+      </div>
+      <div className="space-y-2">
+        {list.map((entry) => (
+          <div key={entry.id} className="grid grid-cols-[1fr_1fr_70px_70px_28px] items-center gap-2">
+            <input
+              value={entry.club}
+              onChange={(e) => updateEntry(list, setter, entry.id, { club: e.target.value })}
+              placeholder="Club name"
+              className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm outline-none focus:border-sky-400"
+            />
+            <input
+              value={entry.roleOrLevel}
+              onChange={(e) => updateEntry(list, setter, entry.id, { roleOrLevel: e.target.value })}
+              placeholder="Role / position"
+              className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm outline-none focus:border-sky-400"
+            />
+            <input
+              type="number"
+              value={entry.startYear}
+              onChange={(e) => updateEntry(list, setter, entry.id, { startYear: Number(e.target.value) })}
+              placeholder="From"
+              className="rounded-lg border border-slate-200 px-2 py-2 text-sm outline-none focus:border-sky-400"
+            />
+            <input
+              type="number"
+              value={entry.endYear ?? ""}
+              onChange={(e) =>
+                updateEntry(list, setter, entry.id, {
+                  endYear: e.target.value ? Number(e.target.value) : null,
+                })
+              }
+              placeholder="To"
+              className="rounded-lg border border-slate-200 px-2 py-2 text-sm outline-none focus:border-sky-400"
+            />
+            <button
+              type="button"
+              onClick={() => setter(list.filter((e) => e.id !== entry.id))}
+              className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-500"
+              aria-label="Remove entry"
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
+      <h1 className="font-display text-3xl font-extrabold text-pitch-black">
+        {existing ? "Edit your coach profile" : "Create your coach profile"}
+      </h1>
+      <p className="mt-1 text-sm text-slate-500">
+        This is what players and parents will see when they search for coaches.
+      </p>
+
+      <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+        <Card className="space-y-4 p-6">
+          <h2 className="font-display text-lg font-bold text-pitch-black">Basic info</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Full name
+              </label>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-400"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Age
+              </label>
+              <input
+                type="number"
+                value={age}
+                onChange={(e) => setAge(Number(e.target.value))}
+                min={16}
+                max={90}
+                required
+                className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-400"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Location
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {LOCATIONS.map((loc) => (
+                <TogglePill key={loc} label={loc} active={location === loc} onClick={() => setLocation(loc)} />
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Photo URL
+            </label>
+            <div className="flex items-center gap-3">
+              <img src={photoUrl} alt="Preview" className="h-14 w-14 rounded-full border object-cover" />
+              <input
+                value={photoUrl}
+                onChange={(e) => setPhotoUrl(e.target.value)}
+                className="flex-1 rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-400"
+                placeholder="https://…"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">Bio</label>
+            <textarea
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              rows={4}
+              required
+              className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-400"
+              placeholder="Tell players and parents about your coaching style…"
+            />
+          </div>
+        </Card>
+
+        <Card className="space-y-4 p-6">
+          <h2 className="font-display text-lg font-bold text-pitch-black">Credentials & experience</h2>
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Languages spoken
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {LANGUAGES.map((lang) => (
+                <TogglePill
+                  key={lang}
+                  label={lang}
+                  active={languages.includes(lang)}
+                  onClick={() => toggle(languages, lang, setLanguages)}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Coaching licence
+            </label>
+            <select
+              value={license}
+              onChange={(e) => setLicense(e.target.value)}
+              className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-400 sm:w-72"
+            >
+              {COACHING_LICENSES.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Years playing experience
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={yearsPlaying}
+                onChange={(e) => setYearsPlaying(Number(e.target.value))}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-400"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Years coaching experience
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={yearsCoaching}
+                onChange={(e) => setYearsCoaching(Number(e.target.value))}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-400"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Age groups coached
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {AGE_GROUPS.map((g) => (
+                <TogglePill
+                  key={g}
+                  label={g}
+                  active={ageGroups.includes(g)}
+                  onClick={() => toggle(ageGroups, g, setAgeGroups)}
+                />
+              ))}
+            </div>
+          </div>
+        </Card>
+
+        <Card className="space-y-4 p-6">
+          <h2 className="font-display text-lg font-bold text-pitch-black">Specialisation</h2>
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Positions
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {POSITIONS.map((p) => (
+                <TogglePill
+                  key={p}
+                  label={p}
+                  active={positions.includes(p)}
+                  onClick={() => toggle(positions, p, setPositions)}
+                />
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Attributes
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {ATTRIBUTES.map((a) => (
+                <TogglePill
+                  key={a}
+                  label={a}
+                  active={attributes.includes(a)}
+                  onClick={() => toggle(attributes, a, setAttributes)}
+                />
+              ))}
+            </div>
+          </div>
+        </Card>
+
+        <Card className="space-y-6 p-6">
+          <h2 className="font-display text-lg font-bold text-pitch-black">Career history</h2>
+          <CareerHistoryEditor title="Playing career" list={playingHistory} setter={setPlayingHistory} />
+          <CareerHistoryEditor title="Coaching career" list={coachingHistory} setter={setCoachingHistory} />
+        </Card>
+
+        <div className="flex items-center justify-end gap-3">
+          {error && <p className="mr-auto text-sm text-red-500">{error}</p>}
+          <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
+            Cancel
+          </Button>
+          <Button type="submit" size="lg" disabled={submitting}>
+            {submitting ? "Saving…" : existing ? "Save changes" : "Publish profile"}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}
