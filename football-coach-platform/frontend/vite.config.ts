@@ -6,5 +6,5 @@ export default defineConfig({
   plugins: [react()],
   // Required for GitHub Pages: the site is served from
   // https://saveerraniga.github.io/Coach-Finder/ , not the domain root.
-  base: '/Coach-Finder/',
+  base: '/PitchSide/',
 })
