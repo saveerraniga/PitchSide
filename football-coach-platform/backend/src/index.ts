@@ -13,7 +13,8 @@ app.use(
     origin: process.env.CORS_ORIGIN?.split(",") ?? "*",
   })
 );
-app.use(express.json());
+// Default limit (100kb) is too small for base64-encoded coach photos.
+app.use(express.json({ limit: "8mb" }));
 
 app.get("/health", (_req, res) => res.json({ ok: true }));
 

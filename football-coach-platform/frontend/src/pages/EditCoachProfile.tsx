@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Plus, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useAppData } from "../context/AppDataContext";
+import { resizeImageToDataUrl } from "../utils/image";
 import { Button, Card, TogglePill } from "../components/ui/Primitives";
 import {
   LOCATIONS,
@@ -36,6 +37,8 @@ export default function EditCoachProfile() {
   const [photoUrl, setPhotoUrl] = useState(
     existing?.photoUrl ?? "https://images.unsplash.com/photo-1517649763962-0c623066013b?w=400&h=400&fit=crop"
   );
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [languages, setLanguages] = useState<string[]>(existing?.languages ?? ["English"]);
   const [license, setLicense] = useState(existing?.coachingLicense ?? COACHING_LICENSES[0]);
   const [yearsPlaying, setYearsPlaying] = useState(existing?.yearsPlayingExperience ?? 5);
@@ -221,16 +224,42 @@ export default function EditCoachProfile() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
-              Photo URL
+              Photo
             </label>
-            <div className="flex items-center gap-3">
-              <img src={photoUrl} alt="Preview" className="h-14 w-14 rounded-full border object-cover" />
-              <input
-                value={photoUrl}
-                onChange={(e) => setPhotoUrl(e.target.value)}
-                className="flex-1 rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-400"
-                placeholder="https://…"
+            <div className="flex items-center gap-4">
+              <img
+                src={photoUrl}
+                alt="Preview"
+                className="h-20 w-20 rounded-full border object-cover"
               />
+              <div>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:border-sky-400 hover:text-sky-600">
+                  {photoUploading ? "Processing…" : "Choose photo"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={photoUploading}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = ""; // allow re-selecting the same file later
+                      if (!file) return;
+                      setPhotoError(null);
+                      setPhotoUploading(true);
+                      try {
+                        const dataUrl = await resizeImageToDataUrl(file);
+                        setPhotoUrl(dataUrl);
+                      } catch (err) {
+                        setPhotoError(err instanceof Error ? err.message : "Couldn't process that image.");
+                      } finally {
+                        setPhotoUploading(false);
+                      }
+                    }}
+                  />
+                </label>
+                <p className="mt-1 text-xs text-slate-400">JPG or PNG, square photos work best.</p>
+                {photoError && <p className="mt-1 text-xs text-red-500">{photoError}</p>}
+              </div>
             </div>
           </div>
 
@@ -371,7 +400,7 @@ export default function EditCoachProfile() {
           <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
             Cancel
           </Button>
-          <Button type="submit" size="lg" disabled={submitting}>
+          <Button type="submit" size="lg" disabled={submitting || photoUploading}>
             {submitting ? "Saving…" : existing ? "Save changes" : "Publish profile"}
           </Button>
         </div>
