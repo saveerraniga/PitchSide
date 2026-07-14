@@ -38,7 +38,7 @@ export const coachProfiles = pgTable("coach_profiles", {
     .unique()
     .references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
-  age: integer("age").notNull(),
+  dateOfBirth: text("date_of_birth").notNull(),
   photoUrl: text("photo_url").notNull(),
   bio: text("bio").notNull(),
   location: text("location").notNull(),
@@ -46,7 +46,8 @@ export const coachProfiles = pgTable("coach_profiles", {
   coachingLicense: text("coaching_license").notNull(),
   yearsPlayingExperience: integer("years_playing_experience").notNull(),
   yearsCoachingExperience: integer("years_coaching_experience").notNull(),
-  ageGroupsCoached: text("age_groups_coached").array().notNull().default([]),
+  minAgeCoached: integer("min_age_coached").notNull(),
+  maxAgeCoached: integer("max_age_coached").notNull(),
   positions: text("positions").array().notNull().default([]),
   attributes: text("attributes").array().notNull().default([]),
   rating: real("rating").notNull().default(0),

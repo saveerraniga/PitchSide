@@ -4,6 +4,7 @@ import { eq, and, arrayOverlaps } from "drizzle-orm";
 import { db } from "../db";
 import { coachProfiles, careerEntries } from "../db/schema";
 import { makeId } from "../lib/id";
+import { calculateAge } from "../lib/age";
 import { requireAuth, requireCoach } from "../middleware/auth";
 
 export const coachesRouter = Router();
@@ -67,7 +68,12 @@ const careerEntrySchema = z.object({
 
 const upsertProfileSchema = z.object({
   name: z.string().min(1),
-  age: z.number().min(16).max(90),
+  dateOfBirth: z.string().refine((val) => {
+    const parsed = Date.parse(val);
+    if (Number.isNaN(parsed)) return false;
+    const age = calculateAge(val);
+    return age >= 16 && age <= 100;
+  }, "Enter a valid date of birth (must be 16 or older)."),
   photoUrl: z.string().url(),
   bio: z.string().min(1),
   location: z.string().min(1),
@@ -75,7 +81,8 @@ const upsertProfileSchema = z.object({
   coachingLicense: z.string().min(1),
   yearsPlayingExperience: z.number().min(0),
   yearsCoachingExperience: z.number().min(0),
-  ageGroupsCoached: z.array(z.string()),
+  minAgeCoached: z.number().min(0),
+  maxAgeCoached: z.number().min(0),
   positions: z.array(z.string()),
   attributes: z.array(z.string()),
   playingCareerHistory: z.array(careerEntrySchema),
@@ -100,7 +107,7 @@ coachesRouter.post("/", requireAuth, requireCoach, async (req, res) => {
       .update(coachProfiles)
       .set({
         name: data.name,
-        age: data.age,
+        dateOfBirth: data.dateOfBirth,
         photoUrl: data.photoUrl,
         bio: data.bio,
         location: data.location,
@@ -108,7 +115,8 @@ coachesRouter.post("/", requireAuth, requireCoach, async (req, res) => {
         coachingLicense: data.coachingLicense,
         yearsPlayingExperience: data.yearsPlayingExperience,
         yearsCoachingExperience: data.yearsCoachingExperience,
-        ageGroupsCoached: data.ageGroupsCoached,
+        minAgeCoached: data.minAgeCoached,
+        maxAgeCoached: data.maxAgeCoached,
         positions: data.positions,
         attributes: data.attributes,
       })
@@ -119,7 +127,7 @@ coachesRouter.post("/", requireAuth, requireCoach, async (req, res) => {
       id: coachId,
       userId,
       name: data.name,
-      age: data.age,
+      dateOfBirth: data.dateOfBirth,
       photoUrl: data.photoUrl,
       bio: data.bio,
       location: data.location,
@@ -127,7 +135,8 @@ coachesRouter.post("/", requireAuth, requireCoach, async (req, res) => {
       coachingLicense: data.coachingLicense,
       yearsPlayingExperience: data.yearsPlayingExperience,
       yearsCoachingExperience: data.yearsCoachingExperience,
-      ageGroupsCoached: data.ageGroupsCoached,
+      minAgeCoached: data.minAgeCoached,
+      maxAgeCoached: data.maxAgeCoached,
       positions: data.positions,
       attributes: data.attributes,
     });

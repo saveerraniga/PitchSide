@@ -1,5 +1,5 @@
 {
-  "id": "f71cfd92-f97f-413f-931c-c715444bfba0",
+  "id": "35913f02-5b15-4215-8065-43c702bdf47a",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -96,9 +96,9 @@
           "primaryKey": false,
           "notNull": true
         },
-        "age": {
-          "name": "age",
-          "type": "integer",
+        "date_of_birth": {
+          "name": "date_of_birth",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -145,12 +145,17 @@
           "primaryKey": false,
           "notNull": true
         },
-        "age_groups_coached": {
-          "name": "age_groups_coached",
-          "type": "text[]",
+        "min_age_coached": {
+          "name": "min_age_coached",
+          "type": "integer",
           "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'"
+          "notNull": true
+        },
+        "max_age_coached": {
+          "name": "max_age_coached",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
         },
         "positions": {
           "name": "positions",

@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { Badge, Button, Card } from "../components/ui/Primitives";
 import { SessionCard } from "../components/session/SessionCard";
 import type { CoachProfile as CoachProfileType } from "../types";
+import { calculateAge } from "../utils/age";
 
 export default function CoachProfile() {
   const { id } = useParams<{ id: string }>();
@@ -61,7 +62,7 @@ export default function CoachProfile() {
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="font-display text-4xl font-extrabold text-white">{coach.name}</h1>
-                <span className="text-slate-400">· {coach.age}</span>
+                <span className="text-slate-400">· {calculateAge(coach.dateOfBirth)}</span>
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-4 text-sm text-slate-400">
                 <span className="flex items-center gap-1">
@@ -113,14 +114,8 @@ export default function CoachProfile() {
               </div>
             </div>
             <div className="mt-4">
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">Age groups coached</p>
-              <div className="flex flex-wrap gap-1.5">
-                {coach.ageGroupsCoached.map((g) => (
-                  <Badge key={g} tone="slate">
-                    {g}
-                  </Badge>
-                ))}
-              </div>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">Age range coached</p>
+              <Badge tone="slate">Ages {coach.minAgeCoached}–{coach.maxAgeCoached}</Badge>
             </div>
           </Card>
 

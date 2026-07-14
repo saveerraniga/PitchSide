@@ -48,17 +48,6 @@ export const LOCATIONS = [
 ] as const;
 export type Location = (typeof LOCATIONS)[number];
 
-export const AGE_GROUPS = [
-  "Under 8",
-  "Under 10",
-  "Under 12",
-  "Under 14",
-  "Under 16",
-  "Under 18",
-  "Adult",
-] as const;
-export type AgeGroup = (typeof AGE_GROUPS)[number];
-
 export const LANGUAGES = [
   "English",
   "Te Reo Māori",
@@ -96,7 +85,10 @@ export interface CoachProfile {
   id: string;
   userId: string;
   name: string;
-  age: number;
+  /** ISO date string (YYYY-MM-DD). Display age is always computed from this
+   * — see utils/age.ts — so it updates automatically on the coach's birthday
+   * rather than going stale like a stored number would. */
+  dateOfBirth: string;
   photoUrl: string;
   bio: string;
   location: Location;
@@ -104,7 +96,8 @@ export interface CoachProfile {
   coachingLicense: string;
   yearsPlayingExperience: number;
   yearsCoachingExperience: number;
-  ageGroupsCoached: AgeGroup[];
+  minAgeCoached: number;
+  maxAgeCoached: number;
   positions: Position[];
   attributes: Attribute[];
   playingCareerHistory: CareerEntry[];
